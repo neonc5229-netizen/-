@@ -30,3 +30,15 @@ npm run build    # 生产构建，输出到 app/dist
 ## 部署
 
 推送到 `main` 分支后，GitHub Actions 会自动构建并发布到 GitHub Pages（需要在仓库 Settings → Pages 中把 Source 设为 GitHub Actions）。
+
+## 塔罗占卜（`tarot/`）
+
+独立的静态网页，不需要构建，部署后访问 `<站点地址>/tarot/`。
+
+流程：选择牌阵 → 系统洗牌（78 张，正逆位随机）→ 用户凭直觉抽牌 → 翻开牌面 → 基础解析（离线牌义库）→ 可选的 AI 深入解析。
+
+- 内置牌阵：单张牌、时间之流（3 张）、二选一（5 张）、关系牌阵（5 张）、凯尔特十字（10 张），定义在 `tarot/spreads.js`
+- 牌义库：`tarot/cards.js`；牌面为韦特塔罗（Rider-Waite-Smith，1909 年，公有领域）图片
+- 深入解析沿用上面的 OpenAI 兼容接口，同一网站下会自动读取日语阅读应用的设置，也可以点右上角 ⚙ 单独设置
+
+本地使用：直接双击 `tarot/index.html` 即可打开（深入解析需要联网，并先点 ⚙ 填好 API Key）。

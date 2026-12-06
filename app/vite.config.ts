@@ -28,7 +28,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         globIgnores: ['kuromoji/**'],
-        navigateFallbackDenylist: [/^\/kuromoji\//],
+        // tarot/ is a separate static page copied into dist at deploy time.
+        navigateFallbackDenylist: [/^\/kuromoji\//, /\/tarot\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/kuromoji/'),

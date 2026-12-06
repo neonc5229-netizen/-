@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1530" />
+  <title>塔罗占卜</title>
+  <link rel="icon" href="img/m17.webp" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="link" id="home-btn" type="button">✦ 塔罗占卜</button>
+    <button class="icon-btn" id="settings-btn" type="button" aria-label="设置">⚙</button>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- 放大查看牌面 -->
+  <div class="overlay hidden" id="lightbox">
+    <div class="lightbox-card"><img alt="" /></div>
+    <p class="lightbox-caption"></p>
+  </div>
+
+  <!-- 深入解析的接口设置 -->
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>深入解析设置</h2>
+      <p class="hint">使用 OpenAI 兼容接口。如果在同一网站用过日语阅读应用，会自动沿用那里的设置。API Key 只保存在本机浏览器。</p>
+      <label>接口地址<input name="baseUrl" placeholder="https://api.quickrouter.ai/v1" /></label>
+      <label>API Key<input name="apiKey" type="password" autocomplete="off" /></label>
+      <label>模型<input name="model" placeholder="gemini-3.5-flash" /></label>
+      <div class="row-end">
+        <button value="cancel" class="btn ghost" type="submit">取消</button>
+        <button value="save" class="btn" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 普通脚本（不用 ES 模块），这样直接双击 index.html 也能打开。顺序不能变。 -->
+  <script src="cards.js"></script>
+  <script src="spreads.js"></script>
+  <script src="interpret.js"></script>
+  <script src="llm.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
