@@ -341,35 +341,46 @@ input:focus {
   color: var(--gold);
 }
 
+.strip-hint {
+  margin-bottom: 0;
+}
+
+/* 横向滑动的牌堆：每张牌露出一半，方便手指点选 */
 .fan {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 10px 0 10px 22px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 34px 40px 18px 76px;
+  margin: 0 -16px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 .back.pick {
-  width: 44px;
-  height: 77px;
-  margin: 0 0 -38px -22px;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 126px;
+  margin-left: -36px;
   padding: 0;
   border-width: 1px;
-  border-radius: 5px;
+  border-radius: 7px;
   transform: rotate(var(--tilt));
   transition: transform 0.2s, opacity 0.4s, box-shadow 0.2s;
 }
 
 .back.pick:hover,
 .back.pick:focus-visible {
-  transform: translateY(-14px) rotate(var(--tilt));
-  box-shadow: 0 0 14px rgba(232, 200, 120, 0.7);
+  transform: translateY(-20px) rotate(var(--tilt));
+  box-shadow: 0 0 16px rgba(232, 200, 120, 0.75);
   z-index: 1;
   outline: none;
 }
 
 .back.pick.taken {
   opacity: 0;
-  transform: translateY(-60px) scale(1.2);
+  transform: translateY(-80px) scale(1.15);
   pointer-events: none;
 }
 
@@ -675,4 +686,599 @@ dialog::backdrop {
 .hint {
   font-size: 13px;
   color: var(--muted);
+}
+
+/* ---------- 顶栏按钮 ---------- */
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.text-btn {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+/* ---------- 牌阵推荐 ---------- */
+
+.recommend {
+  color: var(--gold);
+  font-size: 14px;
+  margin: -4px 0 12px;
+}
+
+.rec-badge {
+  display: none;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2a1f0c;
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.spread-item.recommended {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(232, 200, 120, 0.25);
+}
+
+.spread-item.recommended .rec-badge {
+  display: inline-block;
+}
+
+/* ---------- 占卜链 / 追问 ---------- */
+
+.chain {
+  margin: 0 0 16px;
+  text-align: left;
+}
+
+.chain ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.chain li {
+  margin-bottom: 6px;
+}
+
+.chain-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.chain .q {
+  font-size: 15px;
+}
+
+.chain small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chain li.current .q {
+  color: var(--gold);
+}
+
+.chain li.current small {
+  display: block;
+}
+
+.saved-tip {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.follow {
+  text-align: center;
+}
+
+.follow p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- 记录列表 ---------- */
+
+.thread {
+  padding: 6px 12px;
+}
+
+.rec {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.rec + .rec {
+  border-top: 1px dashed var(--line);
+}
+
+.rec.follow-up {
+  padding-left: 18px;
+}
+
+.rec-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.rec-meta {
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.rec .q {
+  font-size: 15px;
+}
+
+.rec small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rec-del {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- 手动补录 ---------- */
+
+.manual-form > label {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.manual-form textarea,
+.manual-form input[type='datetime-local'],
+.manual-form select {
+  margin-top: 4px;
+}
+
+select {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.positions {
+  margin-bottom: 14px;
+}
+
+.pos-row {
+  display: grid;
+  grid-template-columns: 6.5em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.pos-row select {
+  margin: 0;
+}
+
+.rev-check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rev-check input {
+  width: auto;
+}
+
+.form-error {
+  color: var(--danger);
+  font-size: 14px;
+  min-height: 1em;
+}
+
+/* ---------- 首页快捷入口 ---------- */
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 0 20px;
+}
+
+.quick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.quick b {
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: normal;
+}
+
+/* ---------- 领域切换 ---------- */
+
+.domain-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+
+.domain-tabs button {
+  flex: 0 0 auto;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.domain-tabs button.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a1f0c;
+  font-weight: 600;
+}
+
+.domain-line {
+  margin-top: 6px !important;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.domain-line b {
+  color: var(--gold);
+}
+
+/* ---------- 翻牌光效 ---------- */
+
+.card3d.flipped .face.front img {
+  animation: glow 1.2s ease-out;
+}
+
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 0 rgba(232, 200, 120, 0);
+  }
+  30% {
+    box-shadow: 0 0 28px 6px rgba(232, 200, 120, 0.8);
+  }
+  100% {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.link.inline {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  letter-spacing: 0;
+  text-decoration: underline;
+}
+
+.back-link.left {
+  margin: 0 0 12px;
+}
+
+/* ---------- 每日一牌 ---------- */
+
+.today-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.today-card img {
+  width: 96px;
+  border-radius: 6px;
+}
+
+.today-card span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.today-card b {
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.today-card small {
+  color: var(--muted);
+}
+
+.today-card em {
+  font-style: normal;
+  font-size: 14px;
+}
+
+.today-empty {
+  text-align: center;
+}
+
+.cal-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.cal-title .link {
+  font-size: 22px;
+  padding: 0 8px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.dow {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.day {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.day:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.day.is-today {
+  border-color: var(--gold);
+}
+
+.day img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.day span {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 11px;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+
+/* ---------- 牌义图鉴 ---------- */
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px 10px;
+}
+
+.lib-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lib-card img {
+  width: 100%;
+  border-radius: 5px;
+  aspect-ratio: 300 / 527;
+  background: var(--panel);
+}
+
+.detail-head {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.detail-img {
+  flex: 0 0 130px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.detail-img img {
+  width: 130px;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.detail-head h1 {
+  text-align: left;
+  margin-top: 0;
+}
+
+.detail-head p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.en {
+  color: var(--muted);
+}
+
+.kind {
+  color: var(--gold);
+}
+
+.stat {
+  color: var(--muted);
+}
+
+.card-detail h3 small {
+  font-weight: normal;
+  color: var(--gold);
+  font-size: 13px;
+  margin-left: 6px;
+}
+
+.card-detail .panel p {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.dom-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.dom-list li {
+  margin-bottom: 4px;
+}
+
+.dom-list b {
+  color: var(--gold);
+  margin-right: 8px;
+  font-weight: normal;
+}
+
+.card-detail > .btn.ghost.small {
+  display: block;
+  margin: 8px auto 0;
+}
+
+/* ---------- 分享图 ---------- */
+
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-height: 100vh;
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+
+.share-preview img {
+  display: block;
+  max-width: min(420px, 88vw);
+  max-height: 64vh;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.share-status {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 4px 0;
+  text-align: center;
+}
+
+.share-actions {
+  margin: 0;
+}
+
+/* ---------- 设置 ---------- */
+
+.settings-form h3 {
+  color: var(--gold);
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+
+.settings-form label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-form label.check input {
+  width: auto;
+  margin: 0;
+}
+
+.row-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sync-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sync-status.ok {
+  color: #9be0a8;
+}
+
+.sync-status.error {
+  color: var(--danger);
+}
+
+dialog {
+  max-height: 90vh;
+  overflow-y: auto;
 }
