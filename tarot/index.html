@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#1b1530" />
   <title>塔罗占卜</title>
-  <link rel="icon" href="img/m17.webp" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="塔罗" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -25,14 +29,37 @@
     <p class="lightbox-caption"></p>
   </div>
 
-  <!-- 深入解析的接口设置 -->
+  <!-- 分享图预览 -->
+  <div class="overlay hidden" id="share-box">
+    <div class="share-panel">
+      <div class="share-preview"></div>
+      <p class="share-status"></p>
+      <div class="share-actions actions hidden">
+        <button class="btn small" id="share-save" type="button">保存图片</button>
+        <button class="btn small" id="share-sys" type="button">分享…</button>
+      </div>
+      <button class="btn ghost small" id="share-close" type="button">关闭</button>
+    </div>
+  </div>
+
+  <!-- 设置 -->
   <dialog id="settings">
     <form method="dialog" class="settings-form">
-      <h2>深入解析设置</h2>
+      <h2>设置</h2>
+      <h3>深入解析</h3>
       <p class="hint">使用 OpenAI 兼容接口。如果在同一网站用过日语阅读应用，会自动沿用那里的设置。API Key 只保存在本机浏览器。</p>
       <label>接口地址<input name="baseUrl" placeholder="https://api.quickrouter.ai/v1" /></label>
       <label>API Key<input name="apiKey" type="password" autocomplete="off" /></label>
       <label>模型<input name="model" placeholder="gemini-3.5-flash" /></label>
+
+      <h3>音效</h3>
+      <label class="check"><input type="checkbox" name="sound" />洗牌、抽牌、翻牌时播放音效</label>
+
+      <h3>云同步（可选）</h3>
+      <p class="hint">让手机、电脑等不同地方共享同一份占卜记录。记录会保存在你自己 GitHub 账号下的一个私密 Gist 里。在 GitHub 的 Settings → Developer settings → Personal access tokens (classic) 新建一个 Token，只勾选 <b>gist</b> 权限，填到下面。每台设备填同一个 Token 即可。</p>
+      <label>GitHub Token<input name="syncToken" type="password" autocomplete="off" placeholder="ghp_..." /></label>
+      <div class="row-start"><button class="btn ghost small" id="sync-now" type="button">立即同步</button><span class="sync-status"></span></div>
+
       <div class="row-end">
         <button value="cancel" class="btn ghost" type="submit">取消</button>
         <button value="save" class="btn" type="submit">保存</button>
@@ -42,10 +69,14 @@
 
   <!-- 普通脚本（不用 ES 模块），这样直接双击 index.html 也能打开。顺序不能变。 -->
   <script src="cards.js"></script>
+  <script src="meanings.js"></script>
   <script src="spreads.js"></script>
   <script src="interpret.js"></script>
   <script src="llm.js"></script>
   <script src="history.js"></script>
+  <script src="sound.js"></script>
+  <script src="sync.js"></script>
+  <script src="share.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

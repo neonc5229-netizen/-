@@ -1,9 +1,11 @@
 // 占卜记录（保存在本机浏览器 localStorage）和根据问题推荐牌阵。
 //
-// 一条记录：{ id, time, question, spreadId, cards: [{ id, reversed }], deepText, parentId, manual }
+// 一条记录：{ id, time, updated, question, spreadId, cards: [{ id, reversed }], deepText, parentId, manual, daily }
 // parentId 指向被追问的那条记录，同一个问题的多次追问组成一条「占卜链」。
 
 const HISTORY_KEY = 'tarot-history'
+const DELETED_KEY = 'tarot-deleted' // 已删除记录的 id，用于云同步时不让它们复活
+const historyListeners = [] // 记录变化时的回调（云同步用）
 const CARD_BY_ID = Object.fromEntries(DECK.map((c) => [c.id, c]))
 const SPREAD_BY_ID = Object.fromEntries(SPREADS.map((s) => [s.id, s]))
 
@@ -19,6 +21,7 @@ function loadHistory() {
 function writeHistory(list) {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(list))
+    historyListeners.forEach((f) => f())
     return true
   } catch {
     return false
@@ -32,7 +35,7 @@ function newId() {
 /** 新增一条记录，返回它的 id。 */
 function addRecord(rec) {
   const list = loadHistory()
-  const r = { id: newId(), time: Date.now(), deepText: '', parentId: null, manual: false, ...rec }
+  const r = { id: newId(), time: Date.now(), deepText: '', parentId: null, manual: false, ...rec, updated: Date.now() }
   list.push(r)
   writeHistory(list)
   return r.id
@@ -42,8 +45,75 @@ function updateRecord(id, patch) {
   const list = loadHistory()
   const r = list.find((x) => x.id === id)
   if (!r) return
-  Object.assign(r, patch)
+  Object.assign(r, patch, { updated: Date.now() })
   writeHistory(list)
+}
+
+function loadDeletedIds() {
+  try {
+    return JSON.parse(localStorage.getItem(DELETED_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
+
+function setDeletedIds(ids) {
+  try {
+    localStorage.setItem(DELETED_KEY, JSON.stringify([...new Set(ids)].slice(-2000)))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 云同步：把另一处的记录合并进来（同 id 取较新的），返回合并后的 { records, deleted }。 */
+function mergeHistory(remote) {
+  const deleted = new Set([...loadDeletedIds(), ...(remote.deleted || [])])
+  const byId = new Map()
+  for (const r of [...loadHistory(), ...(remote.records || [])]) {
+    if (!r || deleted.has(r.id) || !SPREAD_BY_ID[r.spreadId] || !Array.isArray(r.cards)) continue
+    if (!r.cards.every((c) => CARD_BY_ID[c.id])) continue
+    const old = byId.get(r.id)
+    if (!old || (r.updated || r.time) > (old.updated || old.time)) byId.set(r.id, r)
+  }
+  const records = [...byId.values()].sort((a, b) => a.time - b.time)
+  setDeletedIds([...deleted])
+  return { records, deleted: [...deleted] }
+}
+
+/** 云同步：用合并后的结果覆盖本地（不触发同步回调，避免循环）。 */
+function replaceHistoryQuietly(records) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(records))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 某张牌在记录里出现的次数：{ total, up, rev, last }。 */
+function cardStats(cardId) {
+  const st = { total: 0, up: 0, rev: 0, last: null }
+  for (const r of loadHistory()) {
+    for (const c of r.cards) {
+      if (c.id !== cardId) continue
+      st.total++
+      c.reversed ? st.rev++ : st.up++
+      if (!st.last || r.time > st.last.time) st.last = r
+    }
+  }
+  return st
+}
+
+/** 每日一牌：日期字符串（本地时间）。 */
+function dayKey(t) {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 每日一牌记录：{ 'YYYY-MM-DD': record }。 */
+function dailyRecords() {
+  const out = {}
+  for (const r of loadHistory()) if (r.daily) out[dayKey(r.time)] = out[dayKey(r.time)] || r
+  return out
 }
 
 function getRecord(id) {
@@ -64,6 +134,7 @@ function deleteRecord(id) {
       }
     }
   }
+  setDeletedIds([...loadDeletedIds(), ...gone])
   writeHistory(list.filter((r) => !gone.has(r.id)))
   return gone.size
 }
