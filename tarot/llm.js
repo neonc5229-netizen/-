@@ -1,5 +1,4 @@
 // 深入解析：通过 OpenAI 兼容接口调用大模型，流式返回文字。
-import { orientName } from './interpret.js'
 
 const KEY = 'tarot-settings'
 const SHARED_KEY = 'jr-settings' // 日语阅读应用的设置（同一网站下共享）
@@ -13,7 +12,7 @@ function readJson(key) {
   }
 }
 
-export function getSettings() {
+function getSettings() {
   const own = readJson(KEY)
   if (own) return { ...DEFAULTS, ...own }
   const shared = readJson(SHARED_KEY)
@@ -27,7 +26,7 @@ export function getSettings() {
   return { ...DEFAULTS }
 }
 
-export function saveSettings(s) {
+function saveSettings(s) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s))
   } catch {
@@ -58,7 +57,7 @@ ${lines.join('\n')}`
  * 请求深入解析。onText 每收到一段文字就以完整的累计文本回调一次。
  * 返回最终文本。
  */
-export async function deepReading({ question, spread, drawn, onText, signal }) {
+async function deepReading({ question, spread, drawn, onText, signal }) {
   const s = getSettings()
   if (!s.apiKey) throw new Error('请先点右上角 ⚙ 填写 API Key')
   const res = await fetch(`${s.baseUrl.replace(/\/+$/, '')}/chat/completions`, {

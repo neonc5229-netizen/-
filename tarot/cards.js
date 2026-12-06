@@ -281,5 +281,5 @@ function buildDeck() {
   return deck
 }
 
-export const SUIT_INFO = SUITS
-export const DECK = buildDeck()
+const SUIT_INFO = SUITS
+const DECK = buildDeck()

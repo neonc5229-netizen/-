@@ -41,4 +41,4 @@ npm run build    # 生产构建，输出到 app/dist
 - 牌义库：`tarot/cards.js`；牌面为韦特塔罗（Rider-Waite-Smith，1909 年，公有领域）图片
 - 深入解析沿用上面的 OpenAI 兼容接口，同一网站下会自动读取日语阅读应用的设置，也可以点右上角 ⚙ 单独设置
 
-本地预览：`cd tarot && python3 -m http.server`，然后打开 http://localhost:8000
+本地使用：直接双击 `tarot/index.html` 即可打开（深入解析需要联网，并先点 ⚙ 填好 API Key）。

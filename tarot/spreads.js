@@ -1,7 +1,7 @@
 // 内置牌阵。positions 里的 x / y 是牌面在牌阵中的网格坐标（以一张牌的宽 / 高为单位），
 // cross: true 表示这张牌横放压在前一张牌上（凯尔特十字的第 2 张）。
 
-export const SPREADS = [
+const SPREADS = [
   {
     id: 'single',
     name: '单张牌',

@@ -37,6 +37,11 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js"></script>
+  <!-- 普通脚本（不用 ES 模块），这样直接双击 index.html 也能打开。顺序不能变。 -->
+  <script src="cards.js"></script>
+  <script src="spreads.js"></script>
+  <script src="interpret.js"></script>
+  <script src="llm.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

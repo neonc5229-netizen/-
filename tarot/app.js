@@ -1,7 +1,3 @@
-import { DECK } from './cards.js'
-import { SPREADS } from './spreads.js'
-import { overview, readCard, orientName } from './interpret.js'
-import { deepReading, getSettings, saveSettings } from './llm.js'
 
 const app = document.getElementById('app')
 const CARD_RATIO = 527 / 300 // 牌面图片的高宽比

@@ -1,5 +1,4 @@
 // 系统自带的基础解析：完全离线，由牌义库和简单的规则拼出来。
-import { SUIT_INFO } from './cards.js'
 
 const NUMBER_THEMES = {
   1: '新的开始与潜力',
@@ -14,10 +13,10 @@ const NUMBER_THEMES = {
   10: '一个周期的结束',
 }
 
-export const orientName = (reversed) => (reversed ? '逆位' : '正位')
+const orientName = (reversed) => (reversed ? '逆位' : '正位')
 
 /** 单张牌在某个位置上的解读。 */
-export function readCard(card, reversed, position) {
+function readCard(card, reversed, position) {
   const o = reversed ? 'rev' : 'up'
   return {
     title: `${card.name} · ${orientName(reversed)}`,
@@ -28,7 +27,7 @@ export function readCard(card, reversed, position) {
 }
 
 /** 整个牌阵的总体观察。 */
-export function overview(spread, drawn) {
+function overview(spread, drawn) {
   const n = drawn.length
   const notes = []
   if (n === 1) {
