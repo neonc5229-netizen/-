@@ -29,6 +29,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run build
+      - name: Add tarot page
+        run: cp -r ../tarot dist/tarot
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
