@@ -11,7 +11,10 @@
 <body>
   <header class="topbar">
     <button class="link" id="home-btn" type="button">✦ 塔罗占卜</button>
-    <button class="icon-btn" id="settings-btn" type="button" aria-label="设置">⚙</button>
+    <div class="top-actions">
+      <button class="text-btn" id="history-btn" type="button">记录</button>
+      <button class="icon-btn" id="settings-btn" type="button" aria-label="设置">⚙</button>
+    </div>
   </header>
 
   <main id="app"></main>
@@ -42,6 +45,7 @@
   <script src="spreads.js"></script>
   <script src="interpret.js"></script>
   <script src="llm.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

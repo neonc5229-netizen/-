@@ -1,15 +1,21 @@
+// 页面流程：选择牌阵 → 洗牌 → 抽牌 → 翻牌与解析（自动保存记录）→ 深入解析 / 追问
+// 另有：占卜记录列表、手动补录。
 
 const app = document.getElementById('app')
 const CARD_RATIO = 527 / 300 // 牌面图片的高宽比
 
+const freshDeep = () => ({ status: 'idle', text: '', error: '', ctrl: null })
+
 const state = {
-  stage: 'select', // select → shuffle → draw → reveal
+  stage: 'select', // select → shuffle → draw → reveal；另有 history、manual
   question: '',
   spread: null,
   deck: [], // 洗好的牌：{ card, reversed }
   picked: [], // 用户抽到的牌在 deck 中的下标
   flipped: [],
-  deep: { status: 'idle', text: '', error: '', ctrl: null },
+  recordId: null, // 当前这次占卜保存后的记录 id
+  parentId: null, // 追问时：被追问的记录 id
+  deep: freshDeep(),
 }
 
 // ---------- 工具 ----------
@@ -43,47 +49,107 @@ function shuffleDeck() {
 
 const drawn = () => state.picked.map((i) => state.deck[i])
 
+const cardsText = (list) => list.map(({ card, reversed }) => `${card.name}${reversed ? '(逆)' : ''}`).join('、')
+
 function go(stage) {
   state.stage = stage
   render()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function reset() {
+function clearReading() {
   state.deep.ctrl?.abort()
-  Object.assign(state, {
-    stage: 'select',
-    spread: null,
-    deck: [],
-    picked: [],
-    flipped: [],
-    deep: { status: 'idle', text: '', error: '', ctrl: null },
-  })
-  render()
+  Object.assign(state, { spread: null, deck: [], picked: [], flipped: [], recordId: null, deep: freshDeep() })
 }
 
-// ---------- 1. 选择牌阵 ----------
+/** 回到首页，开始一次全新的占卜。 */
+function reset() {
+  clearReading()
+  state.question = ''
+  state.parentId = null
+  go('select')
+}
+
+/** 针对某条记录追问。 */
+function startFollowUp(parentId) {
+  clearReading()
+  state.question = ''
+  state.parentId = parentId
+  go('select')
+}
+
+/** 打开一条保存的记录。 */
+function openRecord(id) {
+  const r = getRecord(id)
+  if (!r) return
+  clearReading()
+  Object.assign(state, {
+    question: r.question,
+    spread: SPREAD_BY_ID[r.spreadId],
+    deck: recordCards(r),
+    picked: r.cards.map((_, i) => i),
+    flipped: r.cards.map(() => true),
+    recordId: r.id,
+    parentId: r.parentId,
+    deep: { ...freshDeep(), status: r.deepText ? 'done' : 'idle', text: r.deepText || '' },
+  })
+  go('reveal')
+}
+
+/** 「占卜链」：这次之前的每一次占卜（问题 + 牌）。 */
+function chainBox(chain, current) {
+  if (!chain.length) return null
+  const box = el(`<div class="panel chain"><h3>占卜链</h3><ol></ol></div>`)
+  const ol = box.querySelector('ol')
+  for (const r of chain) {
+    const li = el(`
+      <li><button class="chain-item" type="button">
+        <span class="q">${esc(r.question || '（未写问题）')}</span>
+        <small>${esc(SPREAD_BY_ID[r.spreadId].name)} · ${esc(cardsText(recordCards(r)))}</small>
+      </button></li>`)
+    li.querySelector('button').addEventListener('click', () => openRecord(r.id))
+    ol.append(li)
+  }
+  if (current) ol.append(el(`<li class="current"><span class="q">${esc(current)}</span><small>本次</small></li>`))
+  return box
+}
+
+// ---------- 1. 选择牌阵（含推荐） ----------
 
 function renderSelect() {
+  const followUp = !!state.parentId
+  const chain = followUp ? [...ancestors(state.parentId), getRecord(state.parentId)].filter(Boolean) : []
   const view = el(`
     <section class="stage select">
-      <h1>静下心来，想一个问题</h1>
-      <p class="sub">问题越具体，解读越有针对性；不写也可以，系统会做整体解读。</p>
-      <textarea id="question" rows="2" maxlength="200" placeholder="例如：我接下来三个月的工作发展会怎样？"></textarea>
+      <h1>${followUp ? '继续追问' : '静下心来，想一个问题'}</h1>
+      <p class="sub">${
+        followUp
+          ? '针对上一次占卜中还不明白的地方再问一次，深入解析时 AI 会结合之前的牌一起解读。'
+          : '问题越具体，解读越有针对性；不写也可以，系统会做整体解读。'
+      }</p>
+      <div class="chain-slot"></div>
+      <textarea id="question" rows="2" maxlength="200" placeholder="${
+        followUp ? '例如：那我具体应该在哪方面多努力？' : '例如：我接下来三个月的工作发展会怎样？'
+      }"></textarea>
       <h2>选择牌阵</h2>
+      <p class="recommend"></p>
       <div class="spread-list"></div>
+      ${followUp ? '<button class="link back-link" type="button">← 不追问了，开始新的占卜</button>' : ''}
     </section>`)
+  const cb = chainBox(chain)
+  if (cb) view.querySelector('.chain-slot').append(cb)
+
   const q = view.querySelector('#question')
   q.value = state.question
-  q.addEventListener('input', () => (state.question = q.value))
 
   const list = view.querySelector('.spread-list')
+  const items = {}
   for (const sp of SPREADS) {
     const btn = el(`
       <button class="spread-item" type="button">
         <div class="spread-preview"></div>
         <div class="spread-info">
-          <strong>${sp.name}<span class="count">${sp.positions.length} 张</span></strong>
+          <strong>${sp.name}<span class="count">${sp.positions.length} 张</span><span class="rec-badge">推荐</span></strong>
           <span>${sp.desc}</span>
           <small>${sp.positions.map((p) => p.name).join(' · ')}</small>
         </div>
@@ -93,8 +159,22 @@ function renderSelect() {
       state.spread = sp
       go('shuffle')
     })
+    items[sp.id] = btn
     list.append(btn)
   }
+
+  const recP = view.querySelector('.recommend')
+  const updateRec = () => {
+    const rec = recommendSpread(q.value, followUp)
+    recP.textContent = `✦ ${rec.reason}`
+    for (const [id, btn] of Object.entries(items)) btn.classList.toggle('recommended', id === rec.id)
+  }
+  q.addEventListener('input', () => {
+    state.question = q.value
+    updateRec()
+  })
+  updateRec()
+  view.querySelector('.back-link')?.addEventListener('click', reset)
   return view
 }
 
@@ -145,7 +225,7 @@ function renderShuffle() {
   }, 2200)
   view.querySelector('#to-draw').addEventListener('click', () => go('draw'))
   view.querySelector('#again').addEventListener('click', () => render())
-  view.querySelector(".back-link").addEventListener("click", reset)
+  view.querySelector('.back-link').addEventListener('click', () => go('select'))
   return view
 }
 
@@ -178,8 +258,7 @@ function renderDraw() {
     b.addEventListener('click', () => {
       if (state.picked.length >= need || b.classList.contains('taken')) return
       b.classList.add('taken')
-      const slot = tray.children[state.picked.length]
-      slot.classList.add('filled')
+      tray.children[state.picked.length].classList.add('filled')
       state.picked.push(i)
       update()
       if (state.picked.length === need) {
@@ -200,17 +279,28 @@ function renderDraw() {
 
 function renderReveal() {
   const sp = state.spread
+  const saved = state.recordId ? getRecord(state.recordId) : null
+  const chain = state.recordId ? ancestors(state.recordId) : state.parentId ? [...ancestors(state.parentId), getRecord(state.parentId)].filter(Boolean) : []
   const view = el(`
     <section class="stage reveal">
       <h1>${esc(sp.name)}</h1>
       ${state.question ? `<p class="question">「${esc(state.question)}」</p>` : ''}
+      ${saved ? `<p class="sub">${formatTime(saved.time)}${saved.manual ? ' · 手动补录' : ''}</p>` : ''}
+      <div class="chain-slot"></div>
       <p class="sub hint-flip">点击牌面翻开，或者</p>
       <button class="btn small" id="flip-all" type="button">全部翻开</button>
       <div class="board"></div>
       <div class="reading"></div>
     </section>`)
+  const cb = chainBox(chain, state.question || '（未写问题）')
+  if (cb) view.querySelector('.chain-slot').append(cb)
   const board = view.querySelector('.board')
   const cards = drawn()
+
+  const labelFor = (i) => {
+    const next = sp.positions[i + 1]
+    return next?.cross ? `${i + 1} ${sp.positions[i].name} · ${i + 2} ${next.name}` : sp.positions[i].name
+  }
 
   const nodes = cards.map((d, i) => {
     const p = sp.positions[i]
@@ -230,11 +320,6 @@ function renderReveal() {
     board.append(node)
     return node
   })
-
-  function labelFor(i) {
-    const next = sp.positions[i + 1]
-    return next?.cross ? `${i + 1} ${sp.positions[i].name} · ${i + 2} ${next.name}` : sp.positions[i].name
-  }
 
   function layout() {
     const cols = Math.max(...sp.positions.map((p) => p.x)) + 1
@@ -273,6 +358,15 @@ function renderReveal() {
   function showReading() {
     view.querySelector('#flip-all').classList.add('hidden')
     view.querySelector('.hint-flip').textContent = '点击牌面可以放大查看'
+    // 全部翻开后自动保存这次占卜。
+    if (!state.recordId) {
+      state.recordId = addRecord({
+        question: state.question.trim(),
+        spreadId: sp.id,
+        cards: cards.map(({ card, reversed }) => ({ id: card.id, reversed })),
+        parentId: state.parentId,
+      })
+    }
     if (!reading.childElementCount) reading.append(renderReading())
   }
 
@@ -287,6 +381,7 @@ function renderReading() {
   const cards = drawn()
   const view = el(`
     <div class="reading-inner">
+      <p class="saved-tip">✓ 已保存到占卜记录</p>
       <h2>基础解析</h2>
       <div class="per-card"></div>
       <div class="panel overview">
@@ -294,8 +389,14 @@ function renderReading() {
         <ul>${overview(sp, cards).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
       </div>
       <div class="deep"></div>
+      <div class="panel follow">
+        <h3>还有不明白的地方？</h3>
+        <p>可以延续这个问题继续追问，再抽一次牌。深入解析时 AI 会把之前的牌和解读一起考虑。</p>
+        <button class="btn" id="follow" type="button">追问</button>
+      </div>
       <div class="actions">
-        <button class="btn ghost" id="restart" type="button">重新占卜</button>
+        <button class="btn ghost" id="restart" type="button">新的占卜</button>
+        <button class="btn ghost" id="to-history" type="button">占卜记录</button>
       </div>
     </div>`)
   const list = view.querySelector('.per-card')
@@ -315,7 +416,9 @@ function renderReading() {
     item.querySelector('.thumb').addEventListener('click', () => openLightbox(d))
     list.append(item)
   })
+  view.querySelector('#follow').addEventListener('click', () => startFollowUp(state.recordId))
   view.querySelector('#restart').addEventListener('click', reset)
+  view.querySelector('#to-history').addEventListener('click', () => go('history'))
   renderDeep(view.querySelector('.deep'))
   return view
 }
@@ -329,7 +432,9 @@ function renderDeep(box) {
     const v = el(`
       <div class="panel deep-ask">
         <h3>需要深入解析吗？</h3>
-        <p>AI 会结合你的问题，把每张牌和牌之间的关系串起来，给出完整的解读和建议。</p>
+        <p>AI 会结合你的问题，把每张牌和牌之间的关系串起来，给出完整的解读和建议。${
+          state.parentId ? '这是一次追问，AI 会同时参考之前的占卜。' : ''
+        }</p>
         <button class="btn" type="button">✦ 深入解析</button>
       </div>`)
     v.querySelector('button').addEventListener('click', () => startDeep(box))
@@ -359,6 +464,10 @@ function renderDeep(box) {
     const retry = el('<button class="btn small" type="button">重试</button>')
     retry.addEventListener('click', () => startDeep(box))
     row.append(retry)
+  } else if (d.status === 'done') {
+    const again = el('<button class="btn ghost small" type="button">重新解析</button>')
+    again.addEventListener('click', () => startDeep(box))
+    row.append(again)
   }
   box.append(v)
 }
@@ -369,12 +478,20 @@ async function startDeep(box) {
   const ctrl = new AbortController()
   Object.assign(d, { status: 'loading', text: '', error: '', ctrl })
   renderDeep(box)
+  const recordId = state.recordId
+  const previous = (recordId ? ancestors(recordId) : []).map((r) => ({
+    question: r.question,
+    spread: SPREAD_BY_ID[r.spreadId],
+    drawn: recordCards(r),
+    deepText: r.deepText,
+  }))
   let pending = false
   try {
     await deepReading({
       question: state.question.trim(),
       spread: state.spread,
       drawn: drawn(),
+      previous,
       signal: ctrl.signal,
       onText: (t) => {
         d.text = t
@@ -382,7 +499,7 @@ async function startDeep(box) {
         pending = true
         requestAnimationFrame(() => {
           pending = false
-          if (d.ctrl === ctrl) renderDeep(box)
+          if (d.ctrl === ctrl && box.isConnected) renderDeep(box)
         })
       },
     })
@@ -399,7 +516,8 @@ async function startDeep(box) {
     }
   }
   d.ctrl = null
-  renderDeep(box)
+  if (d.status === 'done' && recordId) updateRecord(recordId, { deepText: d.text })
+  if (box.isConnected) renderDeep(box)
 }
 
 /** 极简 Markdown：标题、粗体、列表、段落。 */
@@ -425,6 +543,147 @@ function markdown(src) {
     else out.push(`<p>${inline(line)}</p>`)
   }
   return out.map((x) => (Array.isArray(x) ? `<ul>${x.join('')}</ul>` : x)).join('')
+}
+
+// ---------- 占卜记录 ----------
+
+function renderHistory() {
+  const threads = historyThreads()
+  const view = el(`
+    <section class="stage history">
+      <h1>占卜记录</h1>
+      <p class="sub">记录只保存在这台设备的这个浏览器里。换设备或清理浏览器数据前，记得先导出备份。</p>
+      <div class="actions">
+        <button class="btn small" id="manual" type="button">＋ 手动补录</button>
+        <button class="btn ghost small" id="export" type="button">导出备份</button>
+        <button class="btn ghost small" id="import" type="button">导入备份</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden />
+      </div>
+      <div class="thread-list"></div>
+    </section>`)
+  const listBox = view.querySelector('.thread-list')
+  if (!threads.length) listBox.append(el('<p class="empty">还没有记录。完成一次占卜后会自动保存在这里。</p>'))
+
+  for (const t of threads) {
+    const box = el('<div class="panel thread"></div>')
+    t.items.forEach((r, i) => {
+      const sp = SPREAD_BY_ID[r.spreadId]
+      const row = el(`
+        <div class="rec${i ? ' follow-up' : ''}">
+          <button class="rec-main" type="button">
+            <span class="rec-meta">${i ? '↳ 追问 · ' : ''}${formatTime(r.time)} · ${esc(sp.name)}${r.manual ? ' · 补录' : ''}${r.deepText ? ' · 有深入解析' : ''}</span>
+            <span class="q">${esc(r.question || '（未写问题）')}</span>
+            <small>${esc(cardsText(recordCards(r)))}</small>
+          </button>
+          <button class="rec-del" type="button" aria-label="删除">✕</button>
+        </div>`)
+      row.querySelector('.rec-main').addEventListener('click', () => openRecord(r.id))
+      row.querySelector('.rec-del').addEventListener('click', () => {
+        const later = t.items.filter((x) => x.time > r.time).length
+        const msg = later ? `删除这条记录，以及之后的追问记录？（可能一共 ${later + 1} 条）` : '删除这条记录？'
+        if (!confirm(msg)) return
+        deleteRecord(r.id)
+        render()
+      })
+      box.append(row)
+    })
+    listBox.append(box)
+  }
+
+  view.querySelector('#manual').addEventListener('click', () => go('manual'))
+  view.querySelector('#export').addEventListener('click', () => {
+    const blob = new Blob([exportHistory()], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `塔罗记录-${formatTime(Date.now()).slice(0, 10)}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  })
+  const file = view.querySelector('#import-file')
+  view.querySelector('#import').addEventListener('click', () => file.click())
+  file.addEventListener('change', async () => {
+    const f = file.files[0]
+    if (!f) return
+    try {
+      const n = importHistory(await f.text())
+      alert(`导入完成，新增 ${n} 条记录。`)
+      render()
+    } catch (e) {
+      alert(`导入失败：${e.message}`)
+    }
+  })
+  return view
+}
+
+// ---------- 手动补录 ----------
+
+function renderManual() {
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  const view = el(`
+    <section class="stage manual">
+      <h1>手动补录</h1>
+      <p class="sub">把以前做过的占卜补记进来：选好牌阵，再逐个位置选出当时抽到的牌。</p>
+      <form class="manual-form">
+        <label>问题<textarea name="question" rows="2" maxlength="200" placeholder="当时问的问题（可以不填）"></textarea></label>
+        <label>占卜时间<input name="time" type="datetime-local" value="${now}" /></label>
+        <label>牌阵<select name="spread">${SPREADS.map((s) => `<option value="${s.id}">${s.name}（${s.positions.length} 张）</option>`).join('')}</select></label>
+        <div class="positions"></div>
+        <label>深入解析（可选）<textarea name="deep" rows="5" placeholder="如果当时做了深入解析，可以把内容复制粘贴到这里"></textarea></label>
+        <p class="form-error"></p>
+        <div class="actions">
+          <button class="btn" type="submit">保存</button>
+          <button class="btn ghost" type="button" id="cancel">取消</button>
+        </div>
+      </form>
+    </section>`)
+  const form = view.querySelector('form')
+  const posBox = view.querySelector('.positions')
+  const options = cardOptions()
+
+  const drawPositions = () => {
+    const sp = SPREAD_BY_ID[form.spread.value]
+    posBox.replaceChildren(
+      ...sp.positions.map((p, i) =>
+        el(`
+        <div class="pos-row">
+          <span>${i + 1}. ${esc(p.name)}</span>
+          <select name="card${i}"><option value="">选择牌…</option>${options}</select>
+          <label class="rev-check"><input type="checkbox" name="rev${i}" />逆位</label>
+        </div>`),
+      ),
+    )
+  }
+  form.spread.addEventListener('change', drawPositions)
+  drawPositions()
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const sp = SPREAD_BY_ID[form.spread.value]
+    const cards = sp.positions.map((_, i) => ({ id: form[`card${i}`].value, reversed: form[`rev${i}`].checked }))
+    const err = view.querySelector('.form-error')
+    if (cards.some((c) => !c.id)) return (err.textContent = '请为每个位置选择一张牌。')
+    if (new Set(cards.map((c) => c.id)).size !== cards.length) return (err.textContent = '同一张牌不能出现两次。')
+    const time = form.time.value ? new Date(form.time.value).getTime() : Date.now()
+    const id = addRecord({
+      question: form.question.value.trim(),
+      spreadId: sp.id,
+      cards,
+      time,
+      deepText: form.deep.value.trim(),
+      manual: true,
+    })
+    openRecord(id)
+  })
+  view.querySelector('#cancel').addEventListener('click', () => go('history'))
+  return view
+}
+
+function cardOptions() {
+  const groups = [['大阿尔卡那', DECK.filter((c) => c.arcana === 'major')]]
+  for (const [suit, info] of Object.entries(SUIT_INFO)) groups.push([info.name, DECK.filter((c) => c.suit === suit)])
+  return groups
+    .map(([label, cards]) => `<optgroup label="${label}">${cards.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}</optgroup>`)
+    .join('')
 }
 
 // ---------- 放大查看 / 设置 ----------
@@ -459,13 +718,24 @@ dialog.addEventListener('close', () => {
   })
 })
 document.getElementById('settings-btn').addEventListener('click', openSettings)
+document.getElementById('history-btn').addEventListener('click', () => {
+  state.deep.ctrl?.abort()
+  go('history')
+})
 document.getElementById('home-btn').addEventListener('click', reset)
 
 // ---------- 渲染 ----------
 
 function render() {
   window.onresize = null
-  const views = { select: renderSelect, shuffle: renderShuffle, draw: renderDraw, reveal: renderReveal }
+  const views = {
+    select: renderSelect,
+    shuffle: renderShuffle,
+    draw: renderDraw,
+    reveal: renderReveal,
+    history: renderHistory,
+    manual: renderManual,
+  }
   app.replaceChildren(views[state.stage]())
 }
 
