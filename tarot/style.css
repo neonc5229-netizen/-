@@ -1220,10 +1220,15 @@ select {
   overflow-y: auto;
 }
 
+.share-preview {
+  max-height: 64vh;
+  overflow-y: auto;
+  border-radius: 8px;
+}
+
 .share-preview img {
   display: block;
-  max-width: min(420px, 88vw);
-  max-height: 64vh;
+  width: min(420px, 88vw);
   border-radius: 8px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
 }
